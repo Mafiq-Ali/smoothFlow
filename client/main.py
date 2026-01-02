@@ -185,7 +185,7 @@ def list_cameras(config: SystemConfig) -> None:
     print("-" * 70)
     
     for cam in config.cameras:
-        status = "✓ enabled" if cam.enabled else "✗ disabled"
+        status = "enabled" if cam.enabled else "disabled"
         rtsp_display = cam.rtsp_url.split('@')[-1] if '@' in cam.rtsp_url else cam.rtsp_url
         
         print(f"  [{cam.id}] {cam.name}")
@@ -237,7 +237,7 @@ Examples:
     
     # Handle --validate
     if args.validate:
-        print("✅ Configuration is valid")
+        print("Configuration is valid")
         list_cameras(config)
         sys.exit(0)
     

@@ -45,6 +45,7 @@ logs/
 .env
 .env.local
 *.local
+.env.streaming
 
 # Model files (large)
 *.onnx

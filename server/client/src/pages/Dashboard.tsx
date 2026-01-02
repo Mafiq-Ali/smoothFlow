@@ -2523,7 +2523,7 @@ function CustomerCard({
         {customer.points >= 5 && (
           <div className="pt-1 border-t">
             <p className="text-xs text-green-600 dark:text-green-400 font-medium">
-              ✓ Loyalty Member
+              Loyalty Member
             </p>
           </div>
         )}

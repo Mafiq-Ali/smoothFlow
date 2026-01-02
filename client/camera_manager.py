@@ -293,7 +293,7 @@ if __name__ == "__main__":
             print(f"API: {config.api.base_url}")
             print(f"\nCameras ({len(config.get_enabled_cameras())} enabled):")
             for cam in config.cameras:
-                status = "✓" if cam.enabled else "✗"
+                status = "+" if cam.enabled else "-"
                 print(f"  [{status}] {cam.name} ({cam.id})")
                 print(f"      Use case: {cam.use_case}")
                 print(f"      RTSP: {cam.rtsp_url.split('@')[-1] if '@' in cam.rtsp_url else cam.rtsp_url}")

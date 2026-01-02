@@ -340,7 +340,7 @@ if __name__ == "__main__":
     
     # Test health check
     if api.health_check():
-        print("✓ API is healthy")
+        print("API is healthy")
         
         # Test identify with a fake embedding (512 random floats)
         fake_embedding = np.random.randn(512).astype(np.float32)

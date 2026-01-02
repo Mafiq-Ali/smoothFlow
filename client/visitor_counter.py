@@ -411,13 +411,13 @@ def generate_debug_report(
     
     # Status badge
     if api_sent:
-        status_badge = "🟢 **SENT TO API**"
+        status_badge = "[SENT TO API]"
     elif not passed_quality:
-        status_badge = "🔴 **REJECTED: Low Quality Score**"
+        status_badge = "[REJECTED: Low Quality Score]"
     elif not passed_detection:
-        status_badge = "🔴 **REJECTED: Low Detection Confidence**"
+        status_badge = "[REJECTED: Low Detection Confidence]"
     else:
-        status_badge = "⚪ **NOT SENT**"
+        status_badge = "[NOT SENT]"
     
     # Get face dimensions from bbox
     x1, y1, x2, y2 = best_score.bbox
@@ -438,8 +438,8 @@ def generate_debug_report(
 
 | Gate | Value | Threshold | Status |
 |------|-------|-----------|--------|
-| Quality Score | **{best_score.total:.0f}** | ≥ {cfg.MIN_QUALITY_SCORE:.0f} | {'✅ PASS' if passed_quality else '❌ FAIL'} |
-| Detection Confidence | **{f'{det_score:.3f}' if det_score is not None else 'N/A'}** | ≥ {cfg.MIN_DETECTION_SCORE:.2f} | {'✅ PASS' if passed_detection else '❌ FAIL'} |
+| Quality Score | **{best_score.total:.0f}** | >= {cfg.MIN_QUALITY_SCORE:.0f} | {'PASS' if passed_quality else 'FAIL'} |
+| Detection Confidence | **{f'{det_score:.3f}' if det_score is not None else 'N/A'}** | >= {cfg.MIN_DETECTION_SCORE:.2f} | {'PASS' if passed_detection else 'FAIL'} |
 
 ---
 
@@ -731,9 +731,9 @@ def run_visitor_counter(
         location_id=location_id
     )
     if api.health_check():
-        logger.info("✓ API connection successful")
+        logger.info("API connection successful")
     else:
-        logger.error("✗ API not reachable - cannot continue without server")
+        logger.error("API not reachable - cannot continue without server")
         return
     
     # Connect to camera
@@ -951,18 +951,18 @@ def run_visitor_counter(
                 
                 if api_response.status == "returning":
                     visitor_result = "RETURNING"
-                    logger.info(f"  → RETURNING visitor #{visitor_id} "
+                    logger.info(f"  RETURNING visitor #{visitor_id} "
                                f"(similarity: {api_response.similarity:.3f}, "
                                f"visit #{api_response.visit_count})")
                     session_stats['returning_visitors'] += 1
                 else:
                     visitor_result = "NEW"
-                    logger.info(f"  → NEW visitor #{visitor_id} enrolled")
+                    logger.info(f"  NEW visitor #{visitor_id} enrolled")
                     session_stats['new_visitors'] += 1
             else:
                 visitor_result = "ERROR"
                 visitor_id = 0
-                logger.error(f"  → API error: {api_response.message}")
+                logger.error(f"  API error: {api_response.message}")
             
             # =================================================================
             # DEBUG: Generate report if enabled

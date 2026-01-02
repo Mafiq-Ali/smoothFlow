@@ -1,159 +1,168 @@
-# Smoothflow AI - Retail Intelligence Platform
+# Edge AI Retail Store - Face Recognition System
 
-A complete system for retail store intelligence including customer recognition, visit tracking, and live video monitoring.
+A full-stack retail AI system for tracking store visitors using facial recognition. Edge devices (Jetson Orin Nano) detect faces and send embeddings to the cloud server for identification.
 
-## Architecture Overview
+---
+
+## Features
+
+- **Face Recognition** - Detect and identify returning customers
+- **Visit Tracking** - Track customer visit frequency and patterns
+- **Live Video Streaming** - View camera feeds in real-time via dashboard
+- **AI Inventory Management** - Manage inventory with OpenAI Vision image analysis
+- **Multi-Location Support** - Separate customer databases per store
+- **Role-Based Access** - Owner, Manager, Reviewer permissions
+
+---
+
+## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                              EDGE DEVICE (Jetson)                            │
-│                                                                              │
-│  ┌──────────────┐     ┌──────────────────────────────────────────────────┐  │
-│  │  IP Camera   │────►│  visitor_counter.py (Face Recognition)           │  │
-│  │  (RTSP)      │     │  - Detect faces, extract embeddings              │  │
-│  └──────────────┘     │  - Send to server for identification             │  │
-│                       └──────────────────────────────────────────────────┘  │
-│                                        │                                     │
-│  ┌──────────────┐     ┌──────────────────────────────────────────────────┐  │
-│  │  IP Camera   │────►│  MediaMTX + Cloudflare Tunnel (Live Streaming)   │  │
-│  │  (RTSP)      │     │  - Convert RTSP to Low-Latency HLS               │  │
-│  └──────────────┘     │  - Expose via Cloudflare Tunnel                  │  │
-│                       └──────────────────────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────────────────────┘
-                                         │
-                                         ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                              CLOUD (Vercel + Supabase)                       │
-│                                                                              │
-│  ┌─────────────────────┐    ┌─────────────────────┐    ┌─────────────────┐  │
-│  │  ClientBridge API   │    │  PostgreSQL (Supabase)│    │  React Dashboard │  │
-│  │  - Face matching    │◄──►│  - Customers         │◄──►│  - Live streams  │  │
-│  │  - Visit counting   │    │  - Visits            │    │  - Customer mgmt │  │
-│  │  - Camera mgmt      │    │  - Cameras           │    │  - Analytics     │  │
-│  └─────────────────────┘    └─────────────────────┘    └─────────────────┘  │
-└─────────────────────────────────────────────────────────────────────────────┘
+Edge Device (Jetson)          Cloud Server (Vercel)         Dashboard (React)
+    |                                |                              |
+    | RTSP Camera                    | Express API                  | Video Tab
+    | YuNet Detection                | PostgreSQL                   | Loyalty Tab
+    | InsightFace Embeddings         | Drizzle ORM                  | Analytics
+    | POST /api/edge/identify        | Cosine Matching              | Inventory
+    |                                |                              |
+    +--------------------------------+------------------------------+
 ```
+
+---
+
+## Tech Stack
+
+**Edge Device:**
+- Python 3.10+
+- OpenCV (YuNet face detection)
+- InsightFace (embedding extraction)
+- ONNX Runtime (CPU/GPU)
+
+**Backend:**
+- Node.js 18+, Express, TypeScript
+- Drizzle ORM
+- PostgreSQL (Supabase)
+
+**Frontend:**
+- React 18, Vite
+- TailwindCSS, shadcn/ui
+- HLS.js for live streaming
+
+**Live Streaming:**
+- MediaMTX (RTSP to HLS conversion)
+- Cloudflare Tunnel (remote access)
+
+---
+
+## Documentation
+
+- **[SETUP.md](SETUP.md)** - Complete setup guide for server and edge device
+- **[run_services.md](run_services.md)** - Running services and systemd configuration
+- **[ONBOARDING.md](ONBOARDING.md)** - Architecture and code walkthrough
+
+---
+
+## Quick Start
+
+### 1. Server Setup
+
+```bash
+cd server
+npm install
+# Create .env with DATABASE_URL, EDGE_API_KEY, etc.
+npm run db:push
+npm run dev
+```
+
+### 2. Edge Device Setup
+
+```bash
+cd client
+pip install -r requirements.txt
+# Edit cameras.yaml with your camera RTSP URL and server URL
+python main.py --validate
+python main.py
+```
+
+### 3. Access Dashboard
+
+Open `http://localhost:3001` and login with `owner/owner123`
+
+---
+
+## Auto-Start Services on Boot
+
+For production deployment with auto-restart on Jetson boot:
+
+```bash
+# Create systemd service for face recognition
+sudo nano /etc/systemd/system/face-recognition.service
+
+# Create systemd service for MediaMTX
+sudo nano /etc/systemd/system/mediamtx.service
+
+# Enable and start
+sudo systemctl enable face-recognition.service
+sudo systemctl enable mediamtx.service
+sudo systemctl start face-recognition.service
+sudo systemctl start mediamtx.service
+```
+
+See [run_services.md](run_services.md) for complete systemd configuration.
+
+---
 
 ## Project Structure
 
 ```
-zmisc/
-├── server/                       # Web application (API + Dashboard)
-│   ├── api/                      # Vercel serverless functions
-│   ├── client/                   # React frontend
-│   ├── shared/                   # Shared types and schema
-│   └── docs/context.md           # Server documentation
+edge_ai_retail_store_mono/
+├── client/                     # Edge device (Python)
+│   ├── main.py                 # Entry point
+│   ├── visitor_counter.py      # Face recognition loop
+│   ├── face_recognition.py     # InsightFace wrapper
+│   ├── frame_quality.py        # YuNet detection + quality scoring
+│   ├── api_client.py           # HTTP client for server
+│   ├── camera_manager.py       # Camera config loader
+│   ├── config.py               # Hyperparameters
+│   ├── cameras.yaml            # Camera definitions
+│   └── requirements.txt        # Python dependencies
 │
-├── client/                       # Edge device code (Jetson/Mac)
-│   ├── visitor_counter.py        # Face recognition worker
-│   ├── main.py                   # Multi-camera entry point
-│   ├── cameras.yaml              # Camera configuration
-│   ├── config.py                 # Configuration (thresholds, API settings)
-│   ├── frame_quality.py          # Quality scoring functions
-│   └── docs/context.md           # Edge device documentation
+├── server/                     # Cloud server (Node.js)
+│   ├── server/                 # Backend
+│   │   ├── index.ts            # Server entry point
+│   │   ├── routes.ts           # Dashboard API routes
+│   │   ├── edgeRoutes.ts       # Edge device API
+│   │   ├── matching.ts         # Cosine similarity
+│   │   ├── dbStorage.ts        # Database operations
+│   │   └── openai.ts           # OpenAI Vision integration
+│   │
+│   ├── shared/
+│   │   └── schema.ts           # Database schema (Drizzle)
+│   │
+│   └── client/                 # Frontend (React)
+│       └── src/
+│           ├── App.tsx
+│           ├── pages/Dashboard.tsx
+│           └── components/
 │
-├── .gitignore                    # Git ignore file
-└── README.md                     # This file
+├── SETUP.md                    # Setup guide
+├── run_services.md             # Service management
+└── ONBOARDING.md               # Architecture guide
 ```
 
-## Features
+---
 
-### 1. Customer Recognition (Face Recognition)
-- **Edge Processing**: Detect faces, score quality, extract embeddings
-- **Server Matching**: Compare against customer database
-- **Visit Tracking**: Count returning customers, track visit frequency
-- **Flagging System**: Mark customers (red/yellow/green) for staff awareness
+## Key Configuration Files
 
-### 2. Live Video Streaming
-- **Low-Latency HLS**: 5-8 second latency via MediaMTX
-- **Cloudflare Tunnel**: No port forwarding needed
-- **On-Demand**: Camera activates when someone views the stream
-- **Multi-Camera**: Support for multiple streams per location
+| File | Purpose |
+|------|---------|
+| `client/cameras.yaml` | Camera RTSP URLs and settings |
+| `client/config.py` | Face recognition hyperparameters |
+| `server/.env` | Server environment variables |
+| `~/mediamtx.yml` | MediaMTX streaming configuration |
 
-### 3. Multi-Location Support
-- Separate customer databases per store
-- Role-based access (Owner, Manager, Reviewer)
-- Location-scoped dashboards
-
-## Quick Start
-
-### Cloud Setup (ClientBridge)
-
-```bash
-cd ClientBridge
-npm install
-DATABASE_URL="postgresql://..." npm run dev
-```
-
-See [ClientBridge/README.md](ClientBridge/README.md) for full setup.
-
-### Edge Device Setup (Jetson)
-
-#### Face Recognition
-```bash
-cd client
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-
-# For Jetson Orin (JetPack 6) with GPU support:
-# See client/README.md for cuDNN 8 setup instructions
-
-# Configure cameras.yaml with your RTSP URLs
-nano cameras.yaml
-
-# Run
-python visitor_counter.py
-```
-
-See [client/docs/context.md](client/docs/context.md) for full setup.
-
-#### Live Streaming
-```bash
-# Install MediaMTX and cloudflared
-# Configure mediamtx.yml with camera RTSP URLs
-# Start services
-
-mediamtx ~/mediamtx.yml &
-cloudflared tunnel --url http://localhost:8888
-```
-
-See [docs/Streaming.md](docs/Streaming.md) for full setup.
-
-## Documentation Index
-
-| Document | Description |
-|----------|-------------|
-| [server/docs/context.md](server/docs/context.md) | Web app setup, API endpoints, database schema |
-| [client/docs/context.md](client/docs/context.md) | Face recognition setup, cameras.yaml config |
-
-## Tech Stack
-
-| Component | Technology |
-|-----------|------------|
-| **Backend** | Node.js, Express, TypeScript, Drizzle ORM |
-| **Frontend** | React 18, Vite, TailwindCSS, shadcn/ui |
-| **Database** | PostgreSQL (Supabase) |
-| **Edge Device** | Python, OpenCV, InsightFace |
-| **Streaming** | MediaMTX, FFmpeg, Cloudflare Tunnel, hls.js |
-| **Hosting** | Vercel (web), Supabase (database) |
-
-## Environment Variables
-
-### ClientBridge (Cloud)
-```bash
-DATABASE_URL=postgresql://...
-SESSION_SECRET=...
-EDGE_API_KEY=...
-```
-
-### Edge Device (Jetson)
-```bash
-# Set in cameras.yaml
-api:
-  base_url: "https://dashboard.smoothflow.ai"
-  key: "your-edge-api-key"
-```
+---
 
 ## License
 
-MIT License
+MIT
