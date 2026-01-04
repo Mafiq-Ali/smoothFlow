@@ -7,9 +7,6 @@ All hyperparameters and settings in one place.
 
 RTSP_URL: str = "rtsp://admin:SmoothFlow@10.0.0.227:554/h264Preview_01_main"
 
-# Use 0 for Mac webcam during development
-# RTSP_URL: int = 0
-
 # =============================================================================
 # PROCESSING SETTINGS
 # =============================================================================
@@ -95,7 +92,7 @@ FACE_SIZE_MIN_SCORE: float = 0.4    # Base score for faces at MIN_RATIO
 # RECOGNITION SETTINGS
 # =============================================================================
 
-SIMILARITY_THRESHOLD: float = 0.50  # Cosine similarity threshold for matching
+SIMILARITY_THRESHOLD: float = 0.40  # Cosine similarity threshold for matching
                                      # Lower = more matches (risk: merge different people)
                                      # Higher = fewer matches (risk: same person counted twice)
 

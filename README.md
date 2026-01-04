@@ -1,114 +1,86 @@
 # Edge AI Retail Store - Face Recognition System
 
-A full-stack retail AI system for tracking store visitors using facial recognition. Edge devices (Jetson Orin Nano) detect faces and send embeddings to the cloud server for identification.
+AI-powered customer tracking system for retail stores using facial recognition on edge devices.
 
 ---
 
-## Features
+## What This System Does
 
-- **Face Recognition** - Detect and identify returning customers
-- **Visit Tracking** - Track customer visit frequency and patterns
-- **Live Video Streaming** - View camera feeds in real-time via dashboard
-- **AI Inventory Management** - Manage inventory with OpenAI Vision image analysis
-- **Multi-Location Support** - Separate customer databases per store
-- **Role-Based Access** - Owner, Manager, Reviewer permissions
+This system helps retail store owners understand their customers better by:
 
----
-
-## Architecture
-
-```
-Edge Device (Jetson)          Cloud Server (Vercel)         Dashboard (React)
-    |                                |                              |
-    | RTSP Camera                    | Express API                  | Video Tab
-    | YuNet Detection                | PostgreSQL                   | Loyalty Tab
-    | InsightFace Embeddings         | Drizzle ORM                  | Analytics
-    | POST /api/edge/identify        | Cosine Matching              | Inventory
-    |                                |                              |
-    +--------------------------------+------------------------------+
-```
+1. **Tracking Visitors** - Automatically detects and identifies customers using cameras
+2. **Loyalty Insights** - Shows which customers are returning and how often
+3. **Live Monitoring** - View camera feeds remotely through a web dashboard
+4. **Inventory Management** - Track store inventory with AI assistance
 
 ---
 
-## Tech Stack
+## System Overview
 
-**Edge Device:**
-- Python 3.10+
-- OpenCV (YuNet face detection)
-- InsightFace (embedding extraction)
-- ONNX Runtime (CPU/GPU)
+The system has two main parts:
 
-**Backend:**
-- Node.js 18+, Express, TypeScript
-- Drizzle ORM
-- PostgreSQL (Supabase)
+### Edge Device (Jetson Orin Nano)
+- Runs in your store
+- Connects to IP cameras
+- Detects faces and sends data to cloud
+- Streams live video
 
-**Frontend:**
-- React 18, Vite
-- TailwindCSS, shadcn/ui
-- HLS.js for live streaming
-
-**Live Streaming:**
-- MediaMTX (RTSP to HLS conversion)
-- Cloudflare Tunnel (remote access)
+### Cloud Dashboard (Web Browser)
+- Access from anywhere
+- View customer analytics
+- Watch live camera feeds
+- Manage inventory
 
 ---
 
 ## Documentation
 
-- **[SETUP.md](SETUP.md)** - Complete setup guide for server and edge device
-- **[run_services.md](run_services.md)** - Running services and systemd configuration
-- **[ONBOARDING.md](ONBOARDING.md)** - Architecture and code walkthrough
+### For Daily Use
+📖 **[USAGE.md](docs/USAGE.md)** - How to start, stop, and monitor the system
+
+**Quick commands:**
+```bash
+# Check if system is running
+sudo systemctl status face-recognition.service
+
+# View logs
+sudo journalctl -u face-recognition.service -f
+
+# Restart services
+sudo systemctl restart face-recognition.service
+```
+
+### For New Setup
+🔧 **[CONFIGURE_FROM_SCRATCH.md](docs/CONFIGURE_FROM_SCRATCH.md)** - Complete setup guide for new edge device
+
+**Covers:**
+- Hardware requirements
+- Software installation
+- Camera configuration
+- Testing and troubleshooting
 
 ---
 
-## Quick Start
+## Quick Start (If Already Configured)
 
-### 1. Server Setup
-
+### Check System Status
 ```bash
-cd server
-npm install
-# Create .env with DATABASE_URL, EDGE_API_KEY, etc.
-npm run db:push
-npm run dev
+sudo systemctl status face-recognition.service
+sudo systemctl status mediamtx.service
+sudo systemctl status cloudflare-tunnel.service
 ```
 
-### 2. Edge Device Setup
-
+### Start Services
 ```bash
-cd client
-pip install -r requirements.txt
-# Edit cameras.yaml with your camera RTSP URL and server URL
-python main.py --validate
-python main.py
-```
-
-### 3. Access Dashboard
-
-Open `http://localhost:3001` and login with `owner/owner123`
-
----
-
-## Auto-Start Services on Boot
-
-For production deployment with auto-restart on Jetson boot:
-
-```bash
-# Create systemd service for face recognition
-sudo nano /etc/systemd/system/face-recognition.service
-
-# Create systemd service for MediaMTX
-sudo nano /etc/systemd/system/mediamtx.service
-
-# Enable and start
-sudo systemctl enable face-recognition.service
-sudo systemctl enable mediamtx.service
 sudo systemctl start face-recognition.service
 sudo systemctl start mediamtx.service
+sudo systemctl start cloudflare-tunnel.service
 ```
 
-See [run_services.md](run_services.md) for complete systemd configuration.
+### View Logs
+```bash
+sudo journalctl -u face-recognition.service -f
+```
 
 ---
 
@@ -116,50 +88,130 @@ See [run_services.md](run_services.md) for complete systemd configuration.
 
 ```
 edge_ai_retail_store_mono/
-├── client/                     # Edge device (Python)
-│   ├── main.py                 # Entry point
-│   ├── visitor_counter.py      # Face recognition loop
-│   ├── face_recognition.py     # InsightFace wrapper
-│   ├── frame_quality.py        # YuNet detection + quality scoring
-│   ├── api_client.py           # HTTP client for server
-│   ├── camera_manager.py       # Camera config loader
-│   ├── config.py               # Hyperparameters
-│   ├── cameras.yaml            # Camera definitions
-│   └── requirements.txt        # Python dependencies
+├── client/                     # Edge device code (Python)
+│   ├── main.py                 # Main entry point
+│   ├── cameras.yaml            # Camera configuration
+│   └── config.py               # System settings
 │
 ├── server/                     # Cloud server (Node.js)
-│   ├── server/                 # Backend
-│   │   ├── index.ts            # Server entry point
-│   │   ├── routes.ts           # Dashboard API routes
-│   │   ├── edgeRoutes.ts       # Edge device API
-│   │   ├── matching.ts         # Cosine similarity
-│   │   ├── dbStorage.ts        # Database operations
-│   │   └── openai.ts           # OpenAI Vision integration
-│   │
-│   ├── shared/
-│   │   └── schema.ts           # Database schema (Drizzle)
-│   │
-│   └── client/                 # Frontend (React)
-│       └── src/
-│           ├── App.tsx
-│           ├── pages/Dashboard.tsx
-│           └── components/
+│   ├── server/                 # Backend API
+│   └── client/                 # Web dashboard
 │
-├── SETUP.md                    # Setup guide
-├── run_services.md             # Service management
-└── ONBOARDING.md               # Architecture guide
+├── scripts/                    # Utility scripts
+│   ├── install_services.sh     # Install auto-start services
+│   ├── start_services.sh       # Start all services + update DB
+│   └── stop_services.sh        # Stop all services
+│
+└── docs/                       # Documentation
+    ├── USAGE.md                # Daily operations guide
+    └── CONFIGURE_FROM_SCRATCH.md  # Setup guide
 ```
 
 ---
 
-## Key Configuration Files
+## Key Features
 
-| File | Purpose |
-|------|---------|
-| `client/cameras.yaml` | Camera RTSP URLs and settings |
-| `client/config.py` | Face recognition hyperparameters |
-| `server/.env` | Server environment variables |
-| `~/mediamtx.yml` | MediaMTX streaming configuration |
+✅ **Automatic Face Detection** - Detects customers as they enter
+✅ **Returning Customer Recognition** - Identifies repeat visitors
+✅ **Live Video Streaming** - Remote camera access via web
+✅ **Auto-Restart** - Services automatically restart if they crash
+✅ **Internet Outage Recovery** - Continues working during brief outages
+✅ **Multi-Camera Support** - Connect multiple cameras
+✅ **Privacy-Focused** - Face data stored as mathematical embeddings
+
+---
+
+## Hardware Requirements
+
+- **Edge Device**: Jetson Orin Nano (8GB recommended)
+- **Camera**: IP camera with RTSP support
+- **Network**: Ethernet or WiFi connection
+- **Storage**: 64GB+ microSD card or SSD
+- **Power**: 5V/4A power supply
+
+---
+
+## Configuration Files
+
+| File | Location | Purpose |
+|------|----------|---------|
+| Camera settings | `client/cameras.yaml` | Camera IPs, credentials, detection settings |
+| MediaMTX config | `~/mediamtx.yml` | Live streaming configuration |
+| Database config | `.env.streaming` | Database connection for stream URLs |
+
+---
+
+## Common Tasks
+
+### Check if System is Running
+```bash
+sudo systemctl status face-recognition.service
+```
+
+### Restart After Configuration Change
+```bash
+sudo systemctl restart face-recognition.service
+```
+
+### Start All Services
+```bash
+./scripts/start_services.sh
+```
+
+### Stop All Services
+```bash
+./scripts/stop_services.sh
+```
+
+### View Recent Activity
+```bash
+sudo journalctl -u face-recognition.service -n 50
+```
+
+---
+
+## Troubleshooting
+
+**Services not running?**
+```bash
+sudo systemctl status face-recognition.service
+sudo journalctl -u face-recognition.service -n 50
+```
+
+**Camera not connecting?**
+- Check camera power and network
+- Verify IP address in `client/cameras.yaml`
+- Test with VLC: `rtsp://camera-ip:554/stream`
+
+**No video in dashboard?**
+```bash
+# Check streaming services
+sudo systemctl status mediamtx.service
+sudo systemctl status cloudflare-tunnel.service
+
+# Update stream URL
+./scripts/run_live_stream_service.sh
+```
+
+---
+
+## Support
+
+For detailed guides, see:
+- **[USAGE.md](docs/USAGE.md)** - Daily operations
+- **[CONFIGURE_FROM_SCRATCH.md](docs/CONFIGURE_FROM_SCRATCH.md)** - Initial setup
+
+---
+
+## Tech Stack
+
+| Component | Technology |
+|-----------|------------|
+| Edge Device | Python, OpenCV, InsightFace |
+| Backend | Node.js, Express, PostgreSQL |
+| Frontend | React, TailwindCSS |
+| Streaming | MediaMTX, Cloudflare Tunnel |
+| Database | Supabase (PostgreSQL) |
 
 ---
 
